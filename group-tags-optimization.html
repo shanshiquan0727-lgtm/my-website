@@ -1330,6 +1330,36 @@ label { display: block; color: #475467; font-size: 13px; margin-bottom: 6px; }
 .member-subgroup > .attribute-rule-composer:has(.rule-condition-list:empty) { display:none; }
 .rule-condition-list:empty { display:none; }
 
+
+/* Group range is a mandatory gate; only the lower matching modules use AND/OR. */
+#scopeRuleComposer { min-width:0; }
+#createDrawerMask .rule-stage { border:1px solid #e4e7ec; border-radius:3px; padding:16px; background:#fff; }
+#createDrawerMask #attributeGroupBlock { margin-bottom:0; }
+#createDrawerMask #attributeGroupBlock > .condition-head { margin-bottom:16px; padding-bottom:12px; border-bottom:1px solid #ebeef5; }
+#createDrawerMask #attributeModuleToggle,.matching-section-head { font-size:16px; font-weight:600; }
+.stage-number { display:inline-grid; place-items:center; flex:0 0 24px; width:24px; height:24px; background:#edf3ff; color:#165dff; border-radius:2px; font-size:13px; font-weight:600; margin-right:4px; }
+.stage-optional { margin-left:4px; color:#98a2b1; font-size:12px; font-weight:400; }
+.scope-range-feedback,.rule-result-feedback { font-size:12px; line-height:1.7; margin-top:12px; color:#606b7b; }
+.scope-range-feedback:empty,.rule-result-feedback:empty { display:none; }
+.scope-range-feedback.error,.rule-result-feedback.error { color:#d92d20; }
+.rule-result-feedback.passed { color:#16804a; }
+.fixed-scope-connector { display:flex; align-items:center; gap:8px; margin:12px 0 12px 18px; color:#606b7b; font-size:12px; }
+.fixed-scope-connector span { color:#98a2b1; font-size:18px; }
+.matching-section-head { display:flex; align-items:center; gap:6px; }
+.matching-section-hint { margin:8px 0 20px 34px; }
+#createDrawerMask #matchingRuleComposer { margin-left:16px; padding-left:0; }
+#createDrawerMask #matchingRuleComposer.has-relation { padding-left:32px; }
+#createDrawerMask .matching-section .condition-head .module-heading { font-size:14px; }
+#createDrawerMask #memberConfig { margin-left:12px; padding:12px; }
+#createDrawerMask #memberConfig .module-heading { font-weight:400; }
+.drawer-save-hint { color:#606b7b; font-size:12px; line-height:1.6; margin-right:auto; max-width:calc(100% - 192px); }
+.range-failure-tip { margin:12px 0; padding:10px 12px; color:#b42318; background:#fff1f0; font-size:12px; line-height:1.7; }
+.tag-range-status { display:block; margin-top:4px; color:#b42318; font-size:12px; }
+
+#drawerConfirmModal .modal { width:min(520px,calc(100vw - 32px)); position:relative; }
+#drawerConfirmModal h3 { text-align:center; padding-bottom:16px; border-bottom:1px solid #ebeef5; }
+#drawerConfirmModal .estimate-close { position:absolute; top:18px; right:18px; border:0; background:transparent; color:#303133; font-size:20px; padding:0 4px; }
+#drawerConfirmModal .estimate-limit-error { color:#d92d20; font-size:12px; line-height:1.7; margin-top:8px; }
 </style>
 </head>
 <body>
@@ -1653,17 +1683,11 @@ label { display: block; color: #475467; font-size: 13px; margin-bottom: 6px; }
         <div class="drawer-form-row">
           <label><span class="required">*</span> 标签规则</label>
           <div>
-            <div class="rule-composer">
-              <div class="rule-relation-rail" aria-label="群属性、群会话与群外部联系人条件组之间的关系">
-                <div class="rule-relation-toggle">
-                  <button id="ruleRelationAnd" type="button" class="active" onclick="setRuleGroupRelation('and')">且</button>
-                  <button id="ruleRelationOr" type="button" onclick="setRuleGroupRelation('or')">或</button>
-                </div>
-              </div>
-              <div class="rule-groups">
+            <div id="scopeRuleComposer">
+              <section class="rule-stage scope-stage" aria-labelledby="attributeModuleToggle">
                 <div class="condition-block rule-group-block" id="attributeGroupBlock">
                   <div class="condition-head">
-                    <div class="condition-title"><button class="module-heading" type="button" id="attributeModuleToggle" aria-expanded="true" aria-controls="attributeRuleComposer" onclick="toggleRuleModule('attribute')"><span class="module-toggle" aria-hidden="true">−</span>群属性满足</button></div>
+                    <div class="condition-title"><button class="module-heading" type="button" id="attributeModuleToggle" aria-expanded="true" aria-controls="attributeRuleComposer" onclick="toggleRuleModule('attribute')"><span class="stage-number" aria-hidden="true">1</span><span class="module-toggle" aria-hidden="true">−</span>群筛选范围 <span class="required">*</span></button></div>
                     <button class="btn text" onclick="addAttributeCondition()">⊕ 添加</button>
                   </div>
                   <div id="attributeScopeNote" class="scope-note">仅支持查询近一年内创建的群聊数据。</div>
@@ -1677,7 +1701,20 @@ label { display: block; color: #475467; font-size: 13px; margin-bottom: 6px; }
                     <div id="attributeConditions" class="rule-condition-list"></div>
                   </div>
                 </div>
-
+                  <div id="scopeRangeFeedback" class="scope-range-feedback" role="status" aria-live="polite"></div>
+              </section>
+              <div class="fixed-scope-connector" id="fixedScopeRelation" aria-label="筛选范围与命中条件固定为且"><span aria-hidden="true">↓</span>在以上群范围内进一步筛选</div>
+              <section class="rule-stage matching-section" aria-labelledby="matchingSectionTitle">
+                <div class="matching-section-head"><span class="stage-number" aria-hidden="true">2</span><strong id="matchingSectionTitle">群聊命中条件</strong><span class="stage-optional">选填</span></div>
+                <div class="field-help matching-section-hint">未添加条件时，上方群范围内的群聊全部命中。</div>
+                <div class="rule-composer" id="matchingRuleComposer">
+                  <div class="rule-relation-rail hidden" id="matchingRelationRail" aria-label="群会话与群外部联系人条件之间的关系">
+                    <div class="rule-relation-toggle">
+                      <button id="ruleRelationAnd" type="button" class="active" onclick="setRuleGroupRelation('and')">且</button>
+                      <button id="ruleRelationOr" type="button" onclick="setRuleGroupRelation('or')">或</button>
+                    </div>
+                  </div>
+                  <div class="rule-groups">
                 <div class="condition-block rule-group-block" id="sessionGroupBlock">
                   <div class="condition-head">
                     <div class="condition-title"><button class="module-heading" type="button" id="sessionModuleToggle" aria-expanded="true" aria-controls="sessionRuleComposer" onclick="toggleRuleModule('session')"><span class="module-toggle" aria-hidden="true">−</span>群会话满足</button></div>
@@ -1725,7 +1762,10 @@ label { display: block; color: #475467; font-size: 13px; margin-bottom: 6px; }
                     </div>
                   </div>
                 </div>
-              </div>
+                  </div>
+                </div>
+              </section>
+              <div id="ruleResultFeedback" class="rule-result-feedback" role="status" aria-live="polite"></div>
             </div>
             <div id="drawerRuleError" class="rule-error"></div>
           </div>
@@ -1733,6 +1773,7 @@ label { display: block; color: #475467; font-size: 13px; margin-bottom: 6px; }
       </div>
     </div>
     <div class="drawer-footer">
+      <div id="drawerSaveHint" class="drawer-save-hint hidden">单个规则标签最多支持 100,000 个群聊。</div>
       <button class="btn" onclick="closeCreateDrawer()">取消</button>
       <button class="btn primary" id="drawerSaveAction" onclick="confirmDrawerSave()">保存并启用</button>
     </div>
@@ -1908,6 +1949,7 @@ label { display: block; color: #475467; font-size: 13px; margin-bottom: 6px; }
 <div id="drawerConfirmModal" class="modal-mask">
   <div class="modal">
     <h3 id="drawerConfirmTitle">确认创建手动标签</h3>
+    <button type="button" class="estimate-close" aria-label="关闭确认弹窗" onclick="closeDrawerSaveConfirm()">×</button>
     <div class="modal-body">
       <div id="drawerBasicConfirmBlock">
         <div>标签名称：<strong id="drawerConfirmName"></strong></div>
@@ -1920,12 +1962,14 @@ label { display: block; color: #475467; font-size: 13px; margin-bottom: 6px; }
       </div>
       <div id="drawerRuleConfirmBlock" class="hidden" style="margin-top:10px;line-height:1.8;">
         <div><span id="drawerRuleConfirmLabel">该规则下创建的标签：</span><strong id="drawerRuleConfirmName"></strong></div>
-        <div>预估覆盖群数：<strong id="drawerRuleEstimatedCount">0</strong></div>
-        <div id="drawerRulePreview" class="drawer-rule-summary"></div>
+        <div>预估群标签总群数：<strong id="drawerRuleEstimatedCount">0</strong></div>
+        <div class="field-help" id="drawerEstimateLimit">单个规则标签最多支持 100,000 个群聊。</div>
+        <div id="drawerEstimateError" class="estimate-limit-error hidden" role="alert">预估群数超过 100,000 个上限，请调整筛选范围或命中条件后重试。</div>
+        <div id="drawerRulePreview" class="drawer-rule-summary hidden"></div>
       </div>
     </div>
     <div class="modal-actions">
-      <button class="btn" onclick="closeDrawerSaveConfirm()">取消</button>
+      <button id="drawerConfirmCancel" class="btn" onclick="closeDrawerSaveConfirm()">取消</button>
       <button id="drawerConfirmAction" class="btn primary" onclick="saveDrawerTag()">确认创建</button>
     </div>
   </div>
@@ -1995,7 +2039,7 @@ label { display: block; color: #475467; font-size: 13px; margin-bottom: 6px; }
   </div>
 </div>
 
-<aside class="prototype-scenes" aria-label="原型场景"><strong>页面与场景</strong><button data-prototype-page="create-rule" onclick="routePrototypePage('create-rule')">新建规则标签</button><button data-prototype-page="member-only" onclick="routePrototypePage('member-only')">仅按成员属性筛选</button><button data-prototype-page="member-combined" onclick="routePrototypePage('member-combined')">组合属性与事件</button><button data-prototype-page="member-update" onclick="routePrototypePage('member-update')">成员退群后待更新</button><button data-prototype-page="list" onclick="routePrototypePage('list')">群标签列表</button></aside>
+<aside class="prototype-scenes" aria-label="原型场景"><strong>页面与场景</strong><button data-prototype-page="create-rule" onclick="routePrototypePage('create-rule')">新建规则标签</button><button data-prototype-page="member-only" onclick="routePrototypePage('member-only')">按客户属性筛选</button><button data-prototype-page="member-combined" onclick="routePrototypePage('member-combined')">组合属性与事件</button><button data-prototype-page="member-update" onclick="routePrototypePage('member-update')">成员退群后待更新</button><button data-prototype-page="scope-exceeded" onclick="routePrototypePage('scope-exceeded')">保存时命中超限</button><button data-prototype-page="scope-update-exceeded" onclick="routePrototypePage('scope-update-exceeded')">更新时命中超限</button><button data-prototype-page="list" onclick="routePrototypePage('list')">群标签列表</button></aside>
 <div id="toast" class="toast"></div>
 
 <script>
@@ -2203,6 +2247,9 @@ let pendingDeleteGroup = "";
 let attributeConditionSeed = 0;
 let sessionConditionSeed = 0;
 let ruleGroupRelation = "and";
+let drawerResultValidation = null;
+let resultValidationToken = 0;
+const demoExceededRules = new Set();
 let attributeRelation = "and";
 let sessionRelation = "and";
 let memberRelation = "and";
@@ -2360,30 +2407,36 @@ function setRuleGroupRelation(relation) {
   ruleGroupRelation = relation === "or" ? "or" : "and";
   byId("ruleRelationAnd").classList.toggle("active", ruleGroupRelation === "and");
   byId("ruleRelationOr").classList.toggle("active", ruleGroupRelation === "or");
+  invalidateResultValidation();
 }
 
 function setAttributeRelation(relation) {
   attributeRelation = relation === "or" ? "or" : "and";
   byId("attributeRelationAnd").classList.toggle("active", attributeRelation === "and");
   byId("attributeRelationOr").classList.toggle("active", attributeRelation === "or");
+  invalidateResultValidation();
 }
 
 function updateAttributeRelationVisibility() {
   const count = document.querySelectorAll('#attributeConditions [data-rule-row="attribute"]').length;
   byId("attributeRelationRail").classList.toggle("hidden", count < 2);
   byId("attributeRuleComposer").classList.toggle("has-relation", count >= 2);
+  invalidateResultValidation();
 }
 
 function setSessionRelation(relation) {
   sessionRelation = relation === "or" ? "or" : "and";
   byId("sessionRelationAnd").classList.toggle("active", sessionRelation === "and");
   byId("sessionRelationOr").classList.toggle("active", sessionRelation === "or");
+  invalidateResultValidation();
 }
 
 function updateSessionRelationVisibility() {
   const count = document.querySelectorAll('#sessionConditions [data-rule-row="session"]').length;
   byId("sessionRelationRail").classList.toggle("hidden", count < 2);
   byId("sessionRuleComposer").classList.toggle("has-relation", count >= 2);
+  updateMatchingRelationVisibility();
+  invalidateResultValidation();
 }
 
 // Local fixtures represent SCRM-supplied properties; no live SCRM request is made.
@@ -2815,6 +2868,90 @@ function confirmTimeWindow() {
   closeTimeWindowModal();
 }
 
+
+function prototypeTimestamp() {
+  const date = new Date();
+  return formatLocalDate(date) + ' ' + String(date.getHours()).padStart(2,'0') + ':' + String(date.getMinutes()).padStart(2,'0');
+}
+
+
+function ruleSignature(rules) {
+  const normalized = JSON.parse(JSON.stringify(rules));
+  delete normalized.valid;
+  if (normalized.members) delete normalized.members.valid;
+  return JSON.stringify(normalized);
+}
+
+function groupInSupportedScope(group) {
+  const today = new Date(); const earliest = new Date(today); earliest.setFullYear(today.getFullYear()-1);
+  return group.permission && group.status === '正常' && group.createdAt >= formatLocalDate(earliest) && group.createdAt <= formatLocalDate(today);
+}
+function scopeCandidates(rules) {
+  return [...new Map(groups.filter(group => groupInSupportedScope(group) && matchLogical((rules.attributes || []).map(item => groupAttributeMatches(group,item)),rules.attributeRelation)).map(group => [group.id,group])).values()];
+}
+function checkFinalMatchResult(rules) {
+  if (!rules?.attributes?.length) return {ok:false,reason:'required',message:'请至少配置一个完整的群属性条件，明确群筛选范围。'};
+  if (rules.attributes.some(item => !item.field || !item.operator || String(item.value ?? '').trim() === '')) return {ok:false,reason:'required',message:'请将群筛选范围中的群属性条件填写完整。'};
+  const result = calculateCoverage(rules);
+  // The over-limit scene simulates the count returned by the service; regular rules use the computed result.
+  const count = demoExceededRules.has(ruleSignature(rules)) ? 173888 : result.ids.length;
+  if (count > 100000) return {ok:false,result,count,reason:'exceeded',message:'预估群数超过 100,000 个上限，请调整筛选范围或命中条件后重试。'};
+  return {ok:true,result,count};
+}
+
+function updateMatchingRelationVisibility() {
+  const both = Boolean(byId('sessionConditions')?.children.length && (byId('memberAttributeConditions')?.children.length || byId('memberEventConditions')?.children.length));
+  byId('matchingRelationRail')?.classList.toggle('hidden',!both);
+  byId('matchingRuleComposer')?.classList.toggle('has-relation',both);
+}
+function invalidateResultValidation() {
+  resultValidationToken += 1; drawerResultValidation = null;
+  const feedback = byId('scopeRangeFeedback');
+  if (feedback) { feedback.textContent = ''; feedback.className = 'scope-range-feedback'; }
+  const resultFeedback = byId('ruleResultFeedback');
+  if (resultFeedback) { resultFeedback.textContent = ''; resultFeedback.className = 'rule-result-feedback'; }
+  const button = byId('drawerSaveAction');
+  if (button) { button.disabled = false; button.textContent = drawerEditSourceId ? '保存' : '保存并启用'; }
+}
+function showScopeFeedback(message,state='') {
+  const element = byId('scopeRangeFeedback');
+  element.textContent = message; element.className = 'scope-range-feedback ' + state;
+  if (state === 'error') { setRuleModuleExpanded('attribute',true); element.scrollIntoView({block:'nearest'}); }
+}
+function showResultFeedback(message,state='') {
+  const element = byId('ruleResultFeedback');
+  element.textContent = message; element.className = 'rule-result-feedback ' + state;
+  if (state === 'error') element.scrollIntoView({block:'nearest'});
+}
+function validateDrawerRules(rules) {
+  byId('drawerRuleError').textContent = '';
+  if (!rules.attributes.length || rules.attributes.some(item => !item.field || !item.operator || !item.value)) {
+    showScopeFeedback('请至少配置一个完整的群属性条件，明确群筛选范围。','error'); return false;
+  }
+  if (!rules.valid) { byId('drawerRuleError').textContent = '请填写完整的条件；次数、人数和金额须为有效非负数。'; return false; }
+  return true;
+}
+async function validateFinalMatchCount(rules) {
+  const signature = JSON.stringify(rules), token = ++resultValidationToken;
+  const button = byId('drawerSaveAction');
+  button.disabled = true; button.textContent = '校验命中群数…';
+  showResultFeedback('正在计算整体规则的最终命中群数…');
+  await new Promise(resolve => setTimeout(resolve,550));
+  if (token !== resultValidationToken || !byId('createDrawerMask').classList.contains('open')) return false;
+  button.disabled = false; button.textContent = drawerEditSourceId ? '保存' : '保存并启用';
+  const check = checkFinalMatchResult(rules);
+  if (!check.ok && check.reason !== 'exceeded') { drawerResultValidation = null; showResultFeedback(check.message,'error'); return false; }
+  drawerResultValidation = {signature,result:check.result,count:check.count,exceeded:check.reason === 'exceeded'};
+  showResultFeedback('');
+  return true;
+}
+function failRuleRangeCheck(tag,check) {
+  tag.calculationStatus = check.reason === 'exceeded' ? '命中群数超限' : '范围待补充';
+  tag.calculationError = check.message;
+  renderTagList();
+  if (currentDetailId === tag.id && !byId('detailView').classList.contains('hidden')) renderDetail();
+}
+
 function collectRuleConditions() {
   const attributes = [...document.querySelectorAll('#attributeConditions [data-rule-row="attribute"]')].map(row => ({
     field: row.querySelector('[data-part="field"]').value,
@@ -2841,7 +2978,7 @@ function collectRuleConditions() {
   const members = collectMemberConditions();
   const invalidNumbers = sessions.some(item => sessionMetricType(item.metric) !== "keyword" && (!Number.isFinite(Number(item.threshold)) || Number(item.threshold) < 0));
   const invalidGroupNumbers = attributes.some(item => ["members", "externalMembers"].includes(item.field) && (!Number.isInteger(Number(item.value)) || Number(item.value) < 0));
-  return { relation: ruleGroupRelation, attributeRelation, sessionRelation, attributes, sessions, members,
+  return { scopeMode: "scoped", relation: "and", matchRelation: ruleGroupRelation, attributeRelation, sessionRelation, attributes, sessions, members,
     valid: attributes.length + sessions.length + members.attributes.length + members.events.length > 0 && !invalidAttribute && !invalidSession && !invalidNumbers && !invalidGroupNumbers && members.valid };
 }
 
@@ -2863,10 +3000,16 @@ function summarizeRules(rules) {
     if (sessionMetricType(item.metric) === "keyword") return `在${item.timeLabel}范围内，${item.objectLabel}的${item.metricLabel}${item.comparisonLabel}“${item.threshold}”`;
     return `在${item.timeLabel}范围内，${item.objectLabel}的${item.metricLabel}${item.comparisonLabel}${item.threshold}${item.unitLabel || ""}`;
   });
-  const attrSummary = summarizeRuleGroup("群属性满足", attrText, rules.attributeRelation);
-  const sessionSummary = summarizeRuleGroup("群会话满足", sessionText, rules.sessionRelation);
+  const attrSummary = summarizeRuleGroup(rules.scopeMode === 'scoped' ? '群筛选范围' : '群属性满足', attrText, rules.attributeRelation);
+  const sessionSummary = summarizeRuleGroup('群会话满足', sessionText, rules.sessionRelation);
   const memberSummary = summarizeMembers(rules.members);
-  return [attrSummary, sessionSummary, memberSummary].filter(Boolean).join(`\n\n${ruleRelationText(rules.relation)}\n\n`);
+  if (rules.scopeMode !== 'scoped') return [attrSummary, sessionSummary, memberSummary].filter(Boolean).join(`\n\n${ruleRelationText(rules.relation)}\n\n`);
+  const modules = [sessionSummary, memberSummary].filter(Boolean);
+  if (!modules.length) return attrSummary;
+  const relation = ruleRelationText(rules.matchRelation);
+  const title = modules.length > 1 ? `群聊命中条件（${relation}）：` : '群聊命中条件：';
+  const body = modules.join(`\n\n${relation}\n\n`).split('\n').map(line => '  ' + line).join('\n');
+  return `${attrSummary}\n\n且\n\n${title}\n${body}`;
 }
 
 function getRuleSummary(tag) {
@@ -2918,7 +3061,7 @@ function getCopyTagName(tag) {
 }
 
 function defaultRuleConditions() {
-  return { relation: "and", attributeRelation: "and", sessionRelation: "and", attributes: [], sessions: [],
+  return { scopeMode: "scoped", relation: "and", matchRelation: "and", attributeRelation: "and", sessionRelation: "and", attributes: [], sessions: [],
     members: { relation: "and", attributeRelation: "and", eventRelation: "and", attributes: [], events: [] } };
 }
 
@@ -2930,12 +3073,14 @@ function populateRuleConditions(sourceRules) {
   byId("attributeConditions").innerHTML = "";
   byId("sessionConditions").innerHTML = "";
   byId("drawerRuleError").textContent = "";
-  setRuleGroupRelation(rules.relation || "and");
+  setRuleGroupRelation(rules.matchRelation || (rules.scopeMode === "scoped" ? rules.relation : "and") || "and");
   setAttributeRelation(rules.attributeRelation || "and");
   setSessionRelation(rules.sessionRelation || "and");
   rules.attributes.forEach(item => addAttributeCondition(item));
   rules.sessions.forEach(item => addSessionCondition(item));
   populateMemberConditions(rules.members);
+  updateMatchingRelationVisibility();
+  invalidateResultValidation();
 }
 
 function copyTag(id) {
@@ -2981,6 +3126,7 @@ function openCreateDrawer(mode = "manual", sourceTag = null, operation = "create
   byId("drawerNameError").textContent = "";
   byId("manualDrawerSection").classList.toggle("hidden", mode !== "manual");
   byId("ruleDrawerSection").classList.toggle("hidden", mode !== "rule");
+  byId("drawerSaveHint").classList.add("hidden");
   const status = hasSource && isTagDisabled(sourceTag) ? "disabled" : "enabled";
   document.querySelector(`input[name="drawerStatus"][value="${status}"]`).checked = true;
   setDrawerStatusLocked(isEdit);
@@ -2997,6 +3143,7 @@ function openCreateDrawer(mode = "manual", sourceTag = null, operation = "create
 }
 
 function closeCreateDrawer() {
+  invalidateResultValidation();
   byId("createDrawerMask").classList.remove("open");
   announcePrototypePage("list");
   drawerCopySourceId = null;
@@ -3032,32 +3179,38 @@ function removeDrawerSelected(id) {
   renderDrawerSelected();
 }
 
-function confirmDrawerSave() {
+async function confirmDrawerSave() {
   const name = byId("drawerTagName").value.trim();
   const group = byId("drawerTagGroup").value;
   const duplicated = tags.some(tag => tag.id !== drawerEditSourceId && tag.name === name && tag.group === group);
   byId("drawerNameError").textContent = !name ? "请输入标签名称" : !group ? "请选择标签分组" : duplicated ? "该分组下已存在同名标签" : "";
   if (!name || !group || duplicated) return;
   const rules = drawerMode === "rule" ? collectRuleConditions() : null;
-  if (drawerMode === "rule" && !rules.valid) {
-    byId("drawerRuleError").textContent = "请至少配置一条群属性、群会话或群成员条件；已添加条件请填写完整，次数和金额须为有效非负数。";
-    return;
+  if (drawerMode === "rule") {
+    if (!validateDrawerRules(rules)) return;
+    if (!(await validateFinalMatchCount(rules))) return;
   }
-  if (drawerMode === "rule") byId("drawerRuleError").textContent = "";
   byId("drawerConfirmName").textContent = name;
   byId("drawerConfirmGroup").textContent = group;
   byId("drawerConfirmCount").textContent = "0";
   const operation = drawerOperation();
   const action = ({ create: "创建", copy: "复制", edit: "保存" })[operation];
   byId("drawerConfirmTitle").textContent = drawerMode === "manual" ? `确认${action}手动标签` : `确认${action}规则标签`;
-  byId("drawerConfirmAction").textContent = operation === "edit" ? "确认保存" : "确认创建";
+  const exceeded = drawerMode === 'rule' && drawerResultValidation.exceeded;
+  byId('drawerConfirmAction').dataset.mode = exceeded ? 'adjust' : 'save';
+  byId('drawerConfirmCancel').classList.remove('hidden');
+  byId('drawerConfirmAction').disabled = Boolean(exceeded);
+  byId('drawerEstimateError').classList.toggle('hidden',!exceeded);
+  byId("drawerConfirmAction").textContent = operation === "edit" ? "确认保存" : drawerMode === 'rule' ? '继续创建' : '确认创建';
+  if (drawerMode === 'rule' && operation !== 'edit') byId('drawerConfirmTitle').textContent = '确认创建群规则标签';
   byId("drawerBasicConfirmBlock").classList.toggle("hidden", drawerMode === "rule");
   byId("drawerManualConfirmBlock").classList.toggle("hidden", drawerMode !== "manual");
   byId("drawerRuleConfirmBlock").classList.toggle("hidden", drawerMode !== "rule");
   if (drawerMode === "rule") {
-    byId("drawerRuleConfirmLabel").textContent = operation === "edit" ? "该规则下保存的标签：" : "该规则下创建的标签：";
+    byId("drawerRuleConfirmLabel").textContent = operation === "edit" ? "该规则下保存的群标签：" : "该规则下创建的群标签：";
     byId("drawerRuleConfirmName").textContent = name;
-    byId("drawerRuleEstimatedCount").textContent = String(calculateCoverage(rules).ids.length);
+    byId("drawerRuleEstimatedCount").textContent = String(drawerResultValidation.count);
+    byId('drawerRuleEstimatedCount').style.color = exceeded ? '#d92d20' : '';
     byId("drawerRulePreview").textContent = summarizeRules(rules);
   }
   byId("drawerConfirmModal").classList.add("open");
@@ -3068,14 +3221,20 @@ function closeDrawerSaveConfirm() {
 }
 
 function saveDrawerTag() {
+  if (byId('drawerConfirmAction').dataset.mode === 'adjust' || drawerResultValidation?.exceeded) { closeDrawerSaveConfirm(); return; }
   const operation = drawerOperation();
   const isCopy = operation === "copy";
   const updateModeMap = { daily: "日例行更新", manual: "手动更新", none: "不更新" };
   const checkedUpdateMode = document.querySelector('input[name="drawerUpdateMode"]:checked')?.value || "daily";
   const checkedStatus = document.querySelector('input[name="drawerStatus"]:checked')?.value || "enabled";
   const rules = drawerMode === "rule" ? collectRuleConditions() : null;
+  if (drawerMode === "rule" && (!validateDrawerRules(rules) || !drawerResultValidation || drawerResultValidation.signature !== JSON.stringify(rules))) {
+    closeDrawerSaveConfirm();
+    if (rules.valid) confirmDrawerSave();
+    return;
+  }
   const tagStatus = operation === "edit" ? "禁用" : (checkedStatus === "enabled" ? "启用" : "禁用");
-  const now = "2026-11-24 10:30";
+  const now = prototypeTimestamp();
   if (operation === "edit") {
     const target = tags.find(tag => tag.id === drawerEditSourceId);
     if (!target) return;
@@ -3118,7 +3277,10 @@ function saveDrawerTag() {
   };
   tags.unshift(newTag);
   tagKind = drawerMode; tagPage = 1;
-  if (drawerMode === "rule") setTimeout(() => finishRuleCalculation(newTag), 650);
+  if (drawerMode === "rule") {
+    const checkedResult = {ok:true,result:drawerResultValidation.result,count:drawerResultValidation.count};
+    setTimeout(() => finishRuleCalculation(newTag, checkedResult), 650);
+  }
   closeDrawerSaveConfirm();
   closeCreateDrawer();
   showList();
@@ -3295,7 +3457,7 @@ function renderTagList() {
                 <td>${tag.createdAt || "-"}</td>
                 <td>${tag.kind === "manual" ? "-" : (tag.updateMode || "-")}</td>
                 <td><span class="badge ${isTagDisabled(tag) ? "gray" : "manual"}">${getTagStatus(tag)}</span></td>
-                <td>${tag.updated}</td>
+                <td>${tag.updated}${tag.calculationError ? `<span class="tag-range-status" title="${escapeHtml(tag.calculationError)}">${escapeHtml(tag.calculationStatus)}</span>` : ""}</td>
                 <td>
                   <div class="actions">${renderTagActions(tag)}</div>
                 </td>
@@ -3316,7 +3478,7 @@ function renderTagList() {
 
 function renderTagActions(tag) {
   const disabled = isTagDisabled(tag);
-  const isCalculating = tag.calculationStatus === "计算中";
+  const isCalculating = ["计算中", "校验命中群数"].includes(tag.calculationStatus);
   const updateAction = tag.kind === "rule"
     ? `<button class="btn text" ${!disabled || isCalculating ? "disabled" : ""} onclick="updateRuleTag(${tag.id})">${isCalculating ? "更新中" : "更新"}</button>`
     : "";
@@ -3340,17 +3502,19 @@ function toggleTagStatus(id) {
 
 function updateRuleTag(id) {
   const tag = tags.find(item => item.id === id);
-  if (!tag || tag.kind !== "rule" || !isTagDisabled(tag) || tag.calculationStatus === "计算中") return;
-  tag.calculationStatus = "计算中";
+  if (!tag || tag.kind !== 'rule' || !isTagDisabled(tag) || ['计算中','校验命中群数'].includes(tag.calculationStatus)) return;
+  tag.calculationStatus = '校验命中群数';
   renderTagList();
-  if (currentDetailId === id && !byId("detailView").classList.contains("hidden")) renderDetail();
-  toast("已按当前规则开始重算全部覆盖群");
+  if (currentDetailId === id && !byId('detailView').classList.contains('hidden')) renderDetail();
   setTimeout(() => {
-    finishRuleCalculation(tag);
+    if (!tags.includes(tag)) return;
+    const check = checkFinalMatchResult(tag.rules);
+    if (!check.ok) { failRuleRangeCheck(tag, check); toast(check.message); return; }
+    tag.calculationStatus = '计算中'; tag.calculationError = '';
     renderTagList();
-    if (currentDetailId === id && !byId("detailView").classList.contains("hidden")) renderDetail();
-    toast("规则更新完成：覆盖群已按规则全量刷新");
-  }, 900);
+    if (currentDetailId === id && !byId('detailView').classList.contains('hidden')) renderDetail();
+    setTimeout(() => { if (finishRuleCalculation(tag, check)) toast('规则更新完成：覆盖群已按规则全量刷新'); }, 650);
+  }, 550);
 }
 
 function tagRuleDescription(id) {
@@ -4167,7 +4331,7 @@ function renderDetail() {
 
   if (isRule) {
     const manualUpdateAction = isTagDisabled(tag)
-      ? `<button class="btn primary" ${calculationStatus === "计算中" ? "disabled" : ""} onclick="updateRuleTag(${tag.id})">${calculationStatus === "计算中" ? "正在更新" : "立即更新"}</button>`
+      ? `<button class="btn primary" ${["计算中","校验命中群数"].includes(calculationStatus) ? "disabled" : ""} onclick="updateRuleTag(${tag.id})">${calculationStatus === "校验命中群数" ? "校验命中群数" : calculationStatus === "计算中" ? "正在更新" : "立即更新"}</button>`
       : "";
     byId("detailHead").innerHTML = `
       <div class="detail-head">
@@ -4194,6 +4358,7 @@ function renderDetail() {
             <div id="detailRuleSummaryText" class="detail-rule-summary"></div>
           </div>
         </div>
+        ${tag.calculationError ? `<div class="range-failure-tip" role="alert">${escapeHtml(tag.calculationError)} 当前展示上一次成功计算的群数据。</div>` : ""}
         <div class="detail-rule-last-success">最后成功计算：<strong>${tag.updated || "-"}</strong></div>
         <div class="detail-readonly-tip">${ruleCoverageHint(tag)}</div>
       </div>`;
@@ -4223,6 +4388,8 @@ function renderDetail() {
 
 function ruleCoverageHint(tag) {
   const readonlyPrefix = `<strong>覆盖群由规则自动生成。</strong> 不支持手动添加、移除或批量打标。`;
+  if (['命中群数超限','范围待补充'].includes(tag.calculationStatus)) return `${readonlyPrefix} 请调整筛选范围或命中条件后重新更新；上一次成功计算结果继续保留。`;
+  if (tag.calculationStatus === "校验命中群数") return `${readonlyPrefix} 正在计算整体规则的最终命中群数，当前展示上一次成功计算的群数据。`;
   if (tag.calculationStatus === "计算中") return `${readonlyPrefix} 正在按当前规则重算，当前展示上一次成功计算的群数据。`;
   if (tag.calculationStatus === "等待数据") return `${readonlyPrefix} 所需数据尚未就绪，当前展示上一次成功计算的群数据。`;
   if (tag.calculationStatus === "失败") return `${readonlyPrefix} 本次计算失败，当前仍使用最后一次成功计算的群数据。`;
@@ -4390,11 +4557,14 @@ function setMemberRelation(value) { memberRelation = value; syncMemberToggle('me
 function setMemberAttributeRelation(value) { memberAttributeRelation = value; syncMemberToggle('memberAttribute', value); }
 function setMemberEventRelation(value) { memberEventRelation = value; syncMemberToggle('memberEvent', value); }
 function syncMemberToggle(prefix, value) {
+  invalidateResultValidation();
   byId(prefix + 'And').classList.toggle('active', value === 'and');
   byId(prefix + 'Or').classList.toggle('active', value === 'or');
 }
 function updateMemberRelationVisibility() {
   syncRuleModuleVisibility('member');
+  updateMatchingRelationVisibility();
+  invalidateResultValidation();
   const a = byId('memberAttributeConditions').children.length;
   const e = byId('memberEventConditions').children.length;
   byId('memberRelationRail').classList.toggle('hidden', !(a && e));
@@ -4472,7 +4642,7 @@ function addMemberEventFilter(eventId, defaults = {}) {
   const event = eventRow.querySelector('[data-part="event"]').value;
   if (!event) { toast('请先选择客户事件'); return; }
   const id = 'memberFilter' + (++memberSeed);
-  eventRow.querySelector('.event-filter-list').insertAdjacentHTML('beforeend', `<div id="${id}" class="event-filter"><span>且</span><select class="field" data-filter="field" aria-label="事件筛选属性" onchange="renderMemberFilterValue('${id}')">${event === 'inquiry' ? '' : '<option value="amount">支付金额</option>'}<option value="city">目标城市</option></select><select class="field" data-filter="comparison" aria-label="事件筛选比较符"></select><div data-filter="value-wrap"></div><button class="condition-delete" title="删除事件筛选" onclick="byId('${id}').remove()">×</button></div>`);
+  eventRow.querySelector('.event-filter-list').insertAdjacentHTML('beforeend', `<div id="${id}" class="event-filter"><span>且</span><select class="field" data-filter="field" aria-label="事件筛选属性" onchange="renderMemberFilterValue('${id}')">${event === 'inquiry' ? '' : '<option value="amount">支付金额</option>'}<option value="city">目标城市</option></select><select class="field" data-filter="comparison" aria-label="事件筛选比较符"></select><div data-filter="value-wrap"></div><button class="condition-delete" title="删除事件筛选" onclick="byId('${id}').remove();invalidateResultValidation()">×</button></div>`);
   if (defaults.field) byId(id).querySelector('[data-filter="field"]').value = defaults.field;
   renderMemberFilterValue(id, defaults.value || '');
   if (defaults.comparison) byId(id).querySelector('[data-filter="comparison"]').value = defaults.comparison;
@@ -4568,15 +4738,15 @@ function currentGroupCustomers(groupId) {
   return links.map(id => demoCustomers.find(customer => customer.id === id)).filter(Boolean);
 }
 function groupAttributeMatches(group, item) {
-  if (group.createdAt < '2025-11-24') return false;
+  if (!groupInSupportedScope(group)) return false;
   const actual = item.field === 'ownerName' ? group.owner : Object.prototype.hasOwnProperty.call(scrmGroupProperties[group.id] || {}, item.field) ? scrmGroupProperties[group.id][item.field] : group[item.field];
   if (actual === undefined || actual === null || actual === '') return false;
   return matchesComparison(actual, item.operator, item.value);
 }
 function groupSessionMatches(group, item) {
-  if (group.type !== '营销社群' || group.createdAt < '2025-11-24') return false;
+  if (!['营销社群','客户服务群'].includes(group.type) || !groupInSupportedScope(group)) return false;
   const [start, end] = windowBounds(item);
-  const logs = Array.from({length:12}, (_, i) => ({ date: formatLocalDate(shiftDate(new Date(2026,10,24), -i)), person: 'p'+(i%3), object: i%2 ? 'staff':'customer', text: i%4 ? '咨询房源' : '退款咨询' })).filter(log => log.date >= start && log.date <= end && (item.object === 'all' || log.object === item.object));
+  const logs = Array.from({length:[7,11,12].includes(group.id) ? 0 : 12}, (_, i) => ({ date: formatLocalDate(shiftDate(new Date(2026,10,24), -i)), person: 'p'+(i%3), object: i%2 ? 'staff':'customer', text: i%4 ? '咨询房源' : '退款咨询' })).filter(log => log.date >= start && log.date <= end && (item.object === 'all' || log.object === item.object));
   if (item.metric === 'keyword') {
     const terms = item.threshold.split(/[,，]/).filter(Boolean);
     const hits = terms.map(term => logs.some(log => log.text.includes(term)));
@@ -4587,28 +4757,32 @@ function groupSessionMatches(group, item) {
 }
 function calculateCoverage(rules) {
   const ids = [], matchingMembers = {};
-  for (const group of groups) {
-    if (!group.permission || group.status !== '正常' || group.createdAt < '2025-11-24') continue;
+  const candidates = rules.scopeMode === 'scoped' ? scopeCandidates(rules) : groups.filter(groupInSupportedScope);
+  for (const group of candidates) {
     const clauses = [];
-    if (rules.attributes?.length) clauses.push(matchLogical(rules.attributes.map(item => groupAttributeMatches(group, item)), rules.attributeRelation));
+    if (rules.scopeMode !== 'scoped' && rules.attributes?.length) clauses.push(matchLogical(rules.attributes.map(item => groupAttributeMatches(group, item)), rules.attributeRelation));
     if (rules.sessions?.length) clauses.push(matchLogical(rules.sessions.map(item => groupSessionMatches(group, item)), rules.sessionRelation));
     if (rules.members?.attributes?.length || rules.members?.events?.length) {
-      const witnesses = currentGroupCustomers(group.id).filter(customer => customerMatches(customer, rules.members));
+      const witnesses = group.type === '客户服务群' ? currentGroupCustomers(group.id).filter(customer => customerMatches(customer, rules.members)) : [];
       matchingMembers[group.id] = witnesses.map(({id,name}) => ({id,name}));
       clauses.push(witnesses.length > 0);
     }
-    if (matchLogical(clauses, rules.relation)) ids.push(group.id);
+    if (rules.scopeMode === 'scoped' ? (!clauses.length || matchLogical(clauses, rules.matchRelation)) : matchLogical(clauses, rules.relation)) ids.push(group.id);
   }
   return { ids, matchingMembers };
 }
-function finishRuleCalculation(tag) {
-  const result = calculateCoverage(tag.rules);
+function finishRuleCalculation(tag, checkedResult = null) {
+  const check = checkedResult || checkFinalMatchResult(tag.rules);
+  if (!check.ok) { failRuleRangeCheck(tag, check); return false; }
+  const result = check.result;
   tag.groupIds = result.ids; tag.matchingMembers = result.matchingMembers; tag.count = result.ids.length;
-  tag.calculationStatus = '成功'; tag.updated = '2026-11-24 10:31';
+  tag.calculationStatus = '成功'; tag.calculationError = ''; tag.updated = prototypeTimestamp();
   renderTagList();
   if (currentDetailId === tag.id && !byId('detailView').classList.contains('hidden')) renderDetail();
+  return true;
 }
-const prototypePages = [['create-rule','新建规则标签'], ['member-only','仅按成员属性筛选'], ['member-combined','组合属性与事件'], ['member-update','成员退群后待更新'], ['list','群标签列表']];
+const prototypePages = [['create-rule','新建规则标签'], ['member-only','按客户属性筛选'], ['member-combined','组合属性与事件'], ['member-update','成员退群后待更新'], ['scope-exceeded','保存时命中超限'], ['scope-update-exceeded','更新时命中超限'], ['list','群标签列表']];
+
 function announcePrototypePage(page) {
   document.querySelectorAll('[data-prototype-page]').forEach(button => button.classList.toggle('active', button.dataset.prototypePage === page));
   const url = new URL(location.href); url.searchParams.set('page', page); history.replaceState(null,'',url);
@@ -4616,31 +4790,37 @@ function announcePrototypePage(page) {
 }
 function routePrototypePage(page) {
   document.querySelectorAll('.modal-mask.open').forEach(mask => mask.classList.remove('open'));
-  closeCreateDrawer(); showList(); demoDepartures = false;
+  closeCreateDrawer(); showList(); demoDepartures = false; demoExceededRules.clear();
   if (page === 'list') { announcePrototypePage(page); return; }
-  if (page === 'member-update') {
-    const rules = { ...defaultRuleConditions(), members: {relation:'and', attributeRelation:'and',eventRelation:'and',attributes:[{field:'paid',fieldLabel:'付费状态',operator:'eq',operatorLabel:'等于',value:'已付费'}],events:[]} };
-    let tag = tags.find(item => item.id === 9001);
-    if (!tag) { tag = {id:9001,name:'群内有付费客户',desc:'付费客户激活回访',group:'活跃分层',kind:'rule',owner:'客户运营',createdAt:'2026-11-24 02:00',updated:'2026-11-24 02:00',updateMode:'手动更新',status:'禁用',rules}; tags.unshift(tag); }
+  if (page === 'member-update' || page === 'scope-update-exceeded') {
+    const rules = { ...defaultRuleConditions(), attributes:[{field:'type',fieldLabel:'群类型',operator:'eq',operatorLabel:'等于',value:'客户服务群'}], members: {relation:'and', attributeRelation:'and',eventRelation:'and',attributes:[{field:'paid',fieldLabel:'付费状态',operator:'eq',operatorLabel:'等于',value:'已付费'}],events:[]} };
+    const demoTagId = page === 'scope-update-exceeded' ? 9002 : 9001;
+    let tag = tags.find(item => item.id === demoTagId);
+    if (!tag) { tag = {id:demoTagId,name:page === 'scope-update-exceeded' ? '客群付费客户回访' : '群内有付费客户',desc:'付费客户激活回访',group:'活跃分层',kind:'rule',owner:'客户运营',createdAt:'2026-11-24 02:00',updated:'2026-11-24 02:00',updateMode:'手动更新',status:'禁用',rules}; tags.unshift(tag); }
     tag.rules = rules; finishRuleCalculation(tag);
     tag.updated = '2026-11-24 02:00';
-    demoDepartures = true; currentDetailId = tag.id; showDetail(tag.id); announcePrototypePage(page); return;
+    demoDepartures = page === 'member-update';
+    if (page === 'scope-update-exceeded') demoExceededRules.add(ruleSignature(rules));
+    currentDetailId = tag.id; showDetail(tag.id); announcePrototypePage(page); return;
   }
   openCreateDrawer('rule');
-  if (page === 'member-only' || page === 'member-combined') {
+  if (page === 'member-only' || page === 'member-combined' || page === 'scope-exceeded') {
     byId('drawerTagName').value = page === 'member-only' ? '群内有付费客户' : '有近期付费客户的服务群';
     byId('drawerTagGroup').value = '活跃分层';
+    addAttributeCondition({field:'type',operator:'eq',value:'客户服务群'});
     addMemberAttribute({field:'paid',operator:'eq',value:'已付费'});
     if (page === 'member-combined') {
-      addAttributeCondition({field:'type',operator:'eq',value:'客户服务群'});
       addMemberEvent({event:'payment',action:'did',threshold:'1',comparison:'gte',filters:[{field:'amount',comparison:'gte',value:'500'}]});
     }
   }
+  if (page === 'scope-exceeded') demoExceededRules.add(ruleSignature(collectRuleConditions()));
   announcePrototypePage(page);
 }
 
 renderAllTagGroupOptions("活动运营");
 document.querySelectorAll('input[name="drawerUpdateMode"]').forEach(input => input.addEventListener("change", updateModeHelp));
+byId('ruleDrawerSection').addEventListener('input',invalidateResultValidation);
+byId('ruleDrawerSection').addEventListener('change',invalidateResultValidation);
 renderTagList();
 routePrototypePage(new URLSearchParams(location.search).get("page") || "list");
 </script>
